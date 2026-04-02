@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAU/USD AI Trading System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #eaeaea;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 2px solid #e94560;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #a0a0a0;
+            font-size: 1.1em;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: #ffd700;
+        }
+
+        .card h2 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3em;
+        }
+
+        .price-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .price-box {
+            text-align: center;
+        }
+
+        .price-label {
+            font-size: 0.9em;
+            color: #a0a0a0;
+            margin-bottom: 5px;
+        }
+
+        .price-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .price-change {
+            font-size: 1.2em;
+            margin-top: 5px;
+        }
+
+        .positive { color: #00d26a; }
+        .negative { color: #ff4757; }
+
+        .signal-box {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .signal {
+            flex: 1;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .signal.buy {
+            background: linear-gradient(135deg, #00d26a, #00b894);
+            color: white;
+        }
+
+        .signal.sell {
+            background: linear-gradient(135deg, #ff4757, #e94560);
+            color: white;
+        }
+
+        .signal.neutral {
+            background: linear-gradient(135deg, #747d8c, #57606f);
+            color: white;
+        }
+
+        .signal.active {
+            box-shadow: 0 0 20px currentColor;
+            transform: scale(1.05);
+        }
+
+        .indicator-section {
+            margin-top: 20px;
+        }
+
+        .indicator-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .indicator-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .indicator-value {
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 1.1em;
+        }
+
+        .chart-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            height: 300px;
+        }
+
+        .risk-management {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .risk-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border-left: 4px solid #e94560;
+        }
+
+        .risk-card h3 {
+            color: #e94560;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .risk-card ul {
+            list-style: none;
+        }
+
+        .risk-card li {
+            padding: 8px 0;
+            padding-left: 20px;
+            position: relative;
+            color: #d0d0d0;
+        }
+
+        .risk-card li:before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #e94560;
+        }
+
+        .trading-journal {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .journal-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            margin-bottom: 5px;
+            color: #ffd700;
+            font-size: 0.9em;
+        }
+
+        .form-group input, .form-group select {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            background: rgba(0,0,0,0.3);
+            color: white;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ffd700, #ffb700);
+            color: #1a1a2e;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4757, #e94560);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .journal-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .journal-table th, .journal-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .journal-table th {
+            background: rgba(255, 215, 0, 0.1);
+            color: #ffd700;
+        }
+
+        .journal-table tr:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .tips-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .tip-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border-top: 4px solid #ffd700;
+        }
+
+        .tip-card h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        .tip-card ul {
+            list-style: none;
+        }
+
+        .tip-card li {
+            padding: 8px 0;
+            color: #d0d0d0;
+            display: flex;
+            align-items: start;
+            gap: 10px;
+        }
+
+        .tip-card li i {
+            color: #ffd700;
+            margin-top: 3px;
+        }
+
+        .alert-box {
+            background: rgba(233, 69, 96, 0.2);
+            border: 1px solid #e94560;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .alert-box i {
+            font-size: 2em;
+            color: #e94560;
+        }
+
+        .psychology-check {
+            background: rgba(0, 211, 106, 0.1);
+            border: 1px solid #00d26a;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .psychology-check h3 {
+            color: #00d26a;
+            margin-bottom: 15px;
+        }
+
+        .checklist {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+
+        .check-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #00d26a;
+        }
+
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(26, 26, 46, 0.95);
+            border-top: 2px solid #ffd700;
+            padding: 15px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .status-label {
+            font-size: 0.8em;
+            color: #a0a0a0;
+        }
+
+        .status-value {
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-coins"></i> XAU/USD AI Trading System</h1>
+            <p>Analisis Teknikal Otomatis dengan Moving Average & Stochastic Oscillator</p>
+        </header>
+
+        <div class="alert-box">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+                <strong>Peringatan Risiko:</strong> Trading forex dan emas memiliki risiko tinggi. Gunakan manajemen risiko yang ketat dan jangan trading dengan dana yang tidak sanggup Anda rugi.
+            </div>
+        </div>
+
+        <div class="dashboard">
+            <div class="card">
+                <h2><i class="fas fa-chart-line"></i> Harga Live XAU/USD</h2>
+                <div class="price-display">
+                    <div class="price-box">
+                        <div class="price-label">Bid</div>
+                        <div class="price-value" id="bidPrice">2,345.67</div>
+                    </div>
+                    <div class="price-box">
+                        <div class="price-label">Ask</div>
+                        <div class="price-value" id="askPrice">2,345.92</div>
+                    </div>
+                    <div class="price-box">
+                        <div class="price-label">Spread</div>
+                        <div class="price-value" style="font-size: 1.5em; color: #e94560;" id="spread">2.5</div>
+                    </div>
+                </div>
+                <div class="price-change" id="priceChange">
+                    <span class="positive">+12.45 (+0.53%)</span>
+                </div>
+                
+                <div class="signal-box">
+                    <div class="signal neutral" id="signalBuy">BUY</div>
+                    <div class="signal neutral" id="signalSell">SELL</div>
+                </div>
+
+                <div class="indicator-section">
+                    <div class="indicator-row">
+                        <div class="indicator-name">
+                            <i class="fas fa-wave-square" style="color: #3498db;"></i>
+                            MA (20)
+                        </div>
+                        <div class="indicator-value" id="ma20">2,340.15</div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-name">
+                            <i class="fas fa-wave-square" style="color: #9b59b6;"></i>
+                            MA (50)
+                        </div>
+                        <div class="indicator-value" id="ma50">2,335.80</div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-name">
+                            <i class="fas fa-tachometer-alt" style="color: #e74c3c;"></i>
+                            Stochastic %K
+                        </div>
+                        <div class="indicator-value" id="stochK">65.42</div>
+                    </div>
+                    <div class="indicator-row">
+                        <div class="indicator-name">
+                            <i class="fas fa-tachometer-alt" style="color: #f39c12;"></i>
+                            Stochastic %D
+                        </div>
+                        <div class="indicator-value" id="stochD">58.19</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><i class="fas fa-robot"></i> Analisis AI Signal</h2>
+                <div id="chart" class="chart-container"></div>
+                <div style="margin-top: 15px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 10px;">
+                    <h3 style="color: #ffd700; margin-bottom: 10px;">Rekomendasi:</h3>
+                    <p id="recommendation" style="line-height: 1.6; color: #d0d0d0;">
+                        Menunggu sinyal konfirmasi...
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="risk-management">
+            <div class="risk-card">
+                <h3><i class="fas fa-shield-alt"></i> Manajemen Risiko</h3>
+                <ul>
+                    <li>Stop Loss: 20-50 pips dari entry</li>
+                    <li>Take Profit: Minimal 1:2 Risk-Reward</li>
+                    <li>Risk per trade: Maksimal 2% equity</li>
+                    <li>Daily loss limit: Maksimal 5% equity</li>
+                    <li>Avoid overtrading - max 3-5 trade/hari</li>
+                </ul>
+            </div>
+            
+            <div class="risk-card">
+                <h3><i class="fas fa-clock"></i> Waktu Trading Terbaik</h3>
+                <ul>
+                    <li>Sesi London: 14:00 - 23:00 WIB</li>
+                    <li>Sesi New York: 19:00 - 04:00 WIB</li>
+                    <li>Overlap London-NY: 19:00 - 23:00 WIB</li>
+                    <li>Hindari news high impact (NFP, FOMC)</li>
+                    <li>Avoid trading saat market sideways</li>
+                </ul>
+            </div>
+
+            <div class="risk-card">
+                <h3><i class="fas fa-ban"></i> Kesalahan yang Dihindari</h3>
+                <ul>
+                    <li>Overtrading tanpa analisis</li>
+                    <li>Tidak menggunakan Stop Loss</li>
+                    <li>Mengabaikan spread</li>
+                    <li>Trading saat emosi tidak stabil</li>
+                    <li>Martingale averaging down</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="psychology-check">
+            <h3><i class="fas fa-brain"></i> Checklist Psikologi Trading</h3>
+            <div class="checklist">
+                <div class="check-item">
+                    <input type="checkbox" id="check1">
+                    <label for="check1">Saya tidak terburu-buru masuk pasar</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="check2">
+                    <label for="check2">Saya sudah analisis MA & Stochastic</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="check3">
+                    <label for="check3">Saya sudah tentukan SL & TP</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="check4">
+                    <label for="check4">Risk saya maksimal 2% per trade</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="check5">
+                    <label for="check5">Saya tidak revenge trading</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="check6">
+                    <label for="check6">Saya disiplin dengan strategi</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="trading-journal">
+            <h2><i class="fas fa-book"></i> Trading Journal</h2>
+            <div class="journal-form">
+                <div class="form-group">
+                    <label>Tanggal</label>
+                    <input type="date" id="tradeDate">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="tradeType">
+                        <option value="BUY">BUY</option>
+                        <option value="SELL">SELL</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Entry Price</label>
+                    <input type="number" id="entryPrice" step="0.01" placeholder="2345.67">
+                </div>
+                <div class="form-group">
+                    <label>Exit Price</label>
+                    <input type="number" id="exitPrice" step="0.01" placeholder="2350.00">
+                </div>
+                <div class="form-group">
+                    <label>Stop Loss</label>
+                    <input type="number" id="stopLoss" step="0.01" placeholder="2340.00">
+                </div>
+                <div class="form-group">
+                    <label>Take Profit</label>
+                    <input type="number" id="takeProfit" step="0.01" placeholder="2355.00">
+                </div>
+                <div class="form-group">
+                    <label>Lot Size</label>
+                    <input type="number" id="lotSize" step="0.01" placeholder="0.10">
+                </div>
+                <div class="form-group">
+                    <label>Hasil Pips</label>
+                    <input type="number" id="resultPips" step="0.1" placeholder="+50">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="addTrade()">
+                <i class="fas fa-plus"></i> Tambah Trade
+            </button>
+            
+            <table class="journal-table">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Type</th>
+                        <th>Entry</th>
+                        <th>Exit</th>
+                        <th>SL</th>
+                        <th>TP</th>
+                        <th>Result</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="journalBody">
+                    <!-- Data akan ditambahkan di sini -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tips-section">
+            <div class="tip-card">
+                <h3><i class="fas fa-lightbulb"></i> Tips Scalping Sukses</h3>
+                <ul>
+                    <li><i class="fas fa-check"></i> Gunakan time frame M5 atau M15</li>
+                    <li><i class="fas fa-check"></i> Target profit kecil tapi konsisten</li>
+                    <li><i class="fas fa-check"></i> Fokus pada sesi London & NY</li>
+                    <li><i class="fas fa-check"></i> Hindari spread widening</li>
+                </ul>
+            </div>
+            
+            <div class="tip-card">
+                <h3><i class="fas fa-chart-bar"></i> Strategi Entry & Exit</h3>
+                <ul>
+                    <li><i class="fas fa-arrow-right"></i> Entry: Harga tembus MA + Stochastic overbought/oversold</li>
+                    <li><i class="fas fa-arrow-right"></i> Exit: TP tercapai atau sinyal berlawanan</li>
+                    <li><i class="fas fa-arrow-right"></i> Trailing stop saat trend kuat</li>
+                </ul>
+            </div>
+
+            <div class="tip-card">
+                <h3><i class="fas fa-sync"></i> Evaluasi Berkala</h3>
+                <ul>
+                    <li><i class="fas fa-calendar"></i> Review mingguan performa trading</li>
+                    <li><i class="fas fa-calendar"></i> Backtest strategi sebelum live</li>
+                    <li><i class="fas fa-calendar"></i> Catat kesalahan dan pelajaran</li>
+                    <li><i class="fas fa-calendar"></i> Optimasi strategi berkala</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <div class="status-label">Market Status</div>
+            <div class="status-value pulse" id="marketStatus">OPEN</div>
+        </div>
+        <div class="status-item">
+            <div class="status-label">Next Candle</div>
+            <div class="status-value" id="nextCandle">04:32</div>
+        </div>
+        <div class="status-item">
+            <div class="status-label">Daily Trades</div>
+            <div class="status-value" id="dailyTrades">0/5</div>
+        </div>
+        <div class="status-item">
+            <div class="status-label">Win Rate</div>
+            <div class="status-value" id="winRate">0%</div>
+        </div>
+    </div>
+
+    <script>
+        // Simulasi data harga
+        let currentPrice = 2345.67;
+        let trades = JSON.parse(localStorage.getItem('trades')) || [];
+        
+        // Inisialisasi chart
+        const options = {
+            series: [{
+                name: 'XAU/USD',
+                data: generateCandleData()
+            }],
+            chart: {
+                type: 'candlestick',
+                height: 300,
+                background: 'transparent',
+                animations: {
+                    enabled: true
+                }
+            },
+            theme: {
+                mode: 'dark'
+            },
+            xaxis: {
+                type: 'datetime',
+                labels: {
+                    style: {
+                        colors: '#a0a0a0'
+                    }
+                }
+            },
+            yaxis: {
+                tooltip: {
+                    enabled: true
+                },
+                labels: {
+                    style: {
+                        colors: '#a0a0a0'
+                    }
+                }
+            },
+            grid: {
+                borderColor: 'rgba(255,255,255,0.1)'
+            },
+            plotOptions: {
+                candlestick: {
+                    colors: {
+                        upward: '#00d26a',
+                        downward: '#ff4757'
+                    }
+                }
+            }
+        };
+
+        const chart = new ApexCharts(document.querySelector("#chart"), options);
+        chart.render();
+
+        function generateCandleData() {
+            const data = [];
+            let price = 2340;
+            const now = new Date().getTime();
+            
+            for (let i = 30; i >= 0; i--) {
+                const time = now - (i * 300000); // 5 menit interval
+                const open = price;
+                const close = price + (Math.random() - 0.5) * 10;
+                const high = Math.max(open, close) + Math.random() * 5;
+                const low = Math.min(open, close) - Math.random() * 5;
+                
+                data.push({
+                    x: time,
+                    y: [open, high, low, close]
+                });
+                price = close;
+            }
+            return data;
+        }
+
+        // Update harga live
+        function updatePrice() {
+            const change = (Math.random() - 0.5) * 2;
+            currentPrice += change;
+            
+            const bid = currentPrice;
+            const ask = currentPrice + 0.25;
+            const spread = (ask - bid).toFixed(2);
+            
+            document.getElementById('bidPrice').textContent = bid.toFixed(2);
+            document.getElementById('askPrice').textContent = ask.toFixed(2);
+            document.getElementById('spread').textContent = spread;
+            
+            const changePercent = ((change / currentPrice) * 100).toFixed(2);
+            const changeEl = document.getElementById('priceChange');
+            if (change > 0) {
+                changeEl.innerHTML = `<span class="positive">+${change.toFixed(2)} (+${changePercent}%)</span>`;
+            } else {
+                changeEl.innerHTML = `<span class="negative">${change.toFixed(2)} (${changePercent}%)</span>`;
+            }
+            
+            updateIndicators();
+            checkSignals();
+        }
+
+        function updateIndicators() {
+            // Simulasi MA
+            const ma20 = currentPrice - 5 + (Math.random() * 2);
+            const ma50 = currentPrice - 10 + (Math.random() * 2);
+            
+            document.getElementById('ma20').textContent = ma20.toFixed(2);
+            document.getElementById('ma50').textContent = ma50.toFixed(2);
+            
+            // Simulasi Stochastic
+            const stochK = Math.random() * 100;
+            const stochD = stochK + (Math.random() - 0.5) * 10;
+            
+            document.getElementById('stochK').textContent = stochK.toFixed(2);
+            document.getElementById('stochD').textContent = stochD.toFixed(2);
+            
+            return { ma20, ma50, stochK, stochD };
+        }
+
+        function checkSignals() {
+            const indicators = updateIndicators();
+            const signalBuy = document.getElementById('signalBuy');
+            const signalSell = document.getElementById('signalSell');
+            const recommendation = document.getElementById('recommendation');
+            
+            // Reset
+            signalBuy.className = 'signal neutral';
+            signalSell.className = 'signal neutral';
+            
+            let recText = '';
+            
+            // Logika sinyal
+            if (currentPrice > indicators.ma20 && indicators.stochK < 20) {
+                signalBuy.className = 'signal buy active';
+                recText = '<strong style="color: #00d26a;">SINYAL BUY KUAT:</strong> Harga di atas MA20 dan Stochastic oversold. Entry buy dengan SL 20-50 pips di bawah entry.';
+            } else if (currentPrice < indicators.ma20 && indicators.stochK > 80) {
+                signalSell.className = 'signal sell active';
+                recText = '<strong style="color: #ff4757;">SINYAL SELL KUAT:</strong> Harga di bawah MA20 dan Stochastic overbought. Entry sell dengan SL 20-50 pips di atas entry.';
+            } else if (currentPrice > indicators.ma20 && indicators.ma20 > indicators.ma50) {
+                signalBuy.className = 'signal buy';
+                recText = '<strong style="color: #ffd700;">TREND BULLISH:</strong> Tunggu pullback ke MA20 untuk entry buy.';
+            } else if (currentPrice < indicators.ma20 && indicators.ma20 < indicators.ma50) {
+                signalSell.className = 'signal sell';
+                recText = '<strong style="color: #ffd700;">TREND BEARISH:</strong> Tunggu pullback ke MA20 untuk entry sell.';
+            } else {
+                recText = '<strong style="color: #a0a0a0;">MENUNGGU:</strong> Belum ada sinyal yang jelas. Hindari entry saat market sideways.';
+            }
+            
+            recommendation.innerHTML = recText;
+        }
+
+        // Trading Journal Functions
+        function addTrade() {
+            const trade = {
+                date: document.getElementById('tradeDate').value,
+                type: document.getElementById('tradeType').value,
+                entry: document.getElementById('entryPrice').value,
+                exit: document.getElementById('exitPrice').value,
+                sl: document.getElementById('stopLoss').value,
+                tp: document.getElementById('takeProfit').value,
+                result: document.getElementById('resultPips').value
+            };
+            
+            trades.push(trade);
+            localStorage.setItem('trades', JSON.stringify(trades));
+            renderJournal();
+            updateStats();
+            
+            // Clear form
+            document.querySelectorAll('.journal-form input').forEach(input => input.value = '');
+        }
+
+        function renderJournal() {
+            const tbody = document.getElementById('journalBody');
+            tbody.innerHTML = '';
+            
+            trades.slice().reverse().forEach((trade, index) => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${trade.date}</td>
+                    <td style="color: ${trade.type === 'BUY' ? '#00d26a' : '#ff4757'}">${trade.type}</td>
+                    <td>${trade.entry}</td>
+                    <td>${trade.exit}</td>
+                    <td>${trade.sl}</td>
+                    <td>${trade.tp}</td>
+                    <td style="color: ${parseFloat(trade.result) > 0 ? '#00d26a' : '#ff4757'}">${trade.result}</td>
+                    <td><button class="btn btn-danger" onclick="deleteTrade(${trades.length - 1 - index})" style="padding: 5px 10px; font-size: 0.8em;">Hapus</button></td>
+                `;
+            });
+        }
+
+        function deleteTrade(index) {
+            trades.splice(index, 1);
+            localStorage.setItem('trades', JSON.stringify(trades));
+            renderJournal();
+            updateStats();
+        }
+
+        function updateStats() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayTrades = trades.filter(t => t.date === today).length;
+            document.getElementById('dailyTrades').textContent = `${todayTrades}/5`;
+            
+            const winningTrades = trades.filter(t => parseFloat(t.result) > 0).length;
+            const winRate = trades.length > 0 ? ((winningTrades / trades.length) * 100).toFixed(1) : 0;
+            document.getElementById('winRate').textContent = `${winRate}%`;
+        }
+
+        // Countdown timer
+        function updateTimer() {
+            const now = new Date();
+            const minutes = 5 - (now.getMinutes() % 5);
+            const seconds = 60 - now.getSeconds();
+            document.getElementById('nextCandle').textContent = 
+                `${String(minutes-1).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        // Init
+        document.getElementById('tradeDate').valueAsDate = new Date();
+        renderJournal();
+        updateStats();
+        
+        setInterval(updatePrice, 2000);
+        setInterval(updateTimer, 1000);
+        
+        // Check market hours
+        function checkMarketHours() {
+            const hour = new Date().getUTCHours();
+            const isOpen = (hour >= 0 && hour < 22); // Forex market hours
+            document.getElementById('marketStatus').textContent = isOpen ? 'OPEN' : 'CLOSED';
+            document.getElementById('marketStatus').style.color = isOpen ? '#00d26a' : '#ff4757';
+        }
+        checkMarketHours();
+        setInterval(checkMarketHours, 60000);
+    </script>
+</body>
+</html>
